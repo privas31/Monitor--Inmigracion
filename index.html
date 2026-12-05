@@ -4,6 +4,43 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>ImmigPath — Monitor</title>
+  <link rel="manifest" href="manifest.json"/>
+  <meta name="theme-color" content="#1E40AF"/>
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png"/>
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+  <meta name="apple-mobile-web-app-title" content="Mi Monitor"/>
+  <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}</script>
+  <style>
+  .ip-topbar{display:none}
+  .ip-backdrop{display:none}
+  @media (max-width:860px){
+    .ip-sidebar{transform:translateX(-100%);transition:transform .22s ease;box-shadow:none!important;width:270px!important;max-width:84vw}
+    .ip-sidebar.ip-open{transform:translateX(0);box-shadow:8px 0 30px rgba(15,23,42,.25)!important}
+    .ip-backdrop.ip-open{display:block;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:39}
+    .ip-main{margin-left:0!important;padding-top:calc(56px + env(safe-area-inset-top))}
+    .ip-topbar{display:flex;position:fixed;top:0;left:0;right:0;height:calc(56px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 14px 0;z-index:38;background:#fff;border-bottom:1px solid #E2E8F0;align-items:center;gap:10px;box-shadow:0 1px 6px rgba(15,23,42,.06)}
+    .ip-sidebar{padding-top:env(safe-area-inset-top)}
+    .ip-head{padding:16px 14px 10px!important}
+    .ip-stats{flex-shrink:1!important;width:100%}
+    .ip-stats>*{flex:1 1 auto}
+    .ip-toolbar{padding:4px 14px 12px!important;position:static!important}
+    .ip-toolbar>*{min-width:0}
+    .ip-search{flex:1 1 100%!important;order:-1;min-width:0!important}
+    .ip-view{padding:16px 14px 28px!important}
+    .ip-2col{grid-template-columns:minmax(0,1fr)!important}
+    .ip-crow{flex-wrap:wrap;padding:16px!important;gap:12px!important}
+    .ip-crow>:first-child{flex:1 1 100%!important}
+    .ip-crow>:last-child{flex:1 1 100%;min-width:0!important;border-left:none!important;padding-left:0!important;border-top:1px solid #E2E8F0;padding-top:12px}
+    .ip-shrink{max-width:100%;min-width:0}
+    .ip-shrink select{min-width:0;max-width:100%}
+    .cal-dia{padding:3px!important}
+    .cal-dia .cal-chip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;word-break:normal!important;font-size:9.5px!important;padding:2px 3px!important;border-left-width:2px!important}
+    .cal-dia .cal-mas{display:none}
+  }
+  </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
@@ -414,7 +451,7 @@ function App(){
   const[showChecklist,setShowChecklist]=useState(false);
   const[openMenuId,setOpenMenuId]=useState(null);
   const[lang,setLang]=useState("es");
-  const[activeNav,setActiveNav]=useState("inicio");
+  const[activeNav,setActiveNav]=useState("inicio");const[menuMovil,setMenuMovil]=useState(false);
   const[historialCliente,setHistorialCliente]=useState(null);
   const[historialData,setHistorialData]=useState([]);const[pdfOpts,setPdfOpts]=useState({sistema:"todos",estado:"todos"});
   const[showAddUser,setShowAddUser]=useState(false);const[newUserEmail,setNewUserEmail]=useState("");const[newUserPass,setNewUserPass]=useState("");const[addUserMsg,setAddUserMsg]=useState("");
@@ -2121,7 +2158,7 @@ const loadTeam=async()=>{
   const tituloEv=e=>e.tipo==="nota"?(e.nota.hora?fmtHora(e.nota.hora)+" · ":"")+e.nota.texto:`${TIPO_EV[e.tipo].label} · ${nombreCorto(e.c.nombre)}`;
 
   const ChipEv=({e,grande})=>{const st=estiloEv(e);return(
-    <div onClick={ev=>{ev.stopPropagation();abrirEv(e);}} title={e.tipo==="nota"?e.nota.texto:`${TIPO_EV[e.tipo].label} — ${e.c.nombre}${e.det?" · "+e.det:""}`}
+    <div className="cal-chip" onClick={ev=>{ev.stopPropagation();abrirEv(e);}} title={e.tipo==="nota"?e.nota.texto:`${TIPO_EV[e.tipo].label} — ${e.c.nombre}${e.det?" · "+e.det:""}`}
       style={{fontSize:grande?12:10.5,lineHeight:1.3,padding:grande?"5px 8px":"3px 6px",borderRadius:5,marginBottom:3,borderLeft:"3px solid "+st.bd,background:st.bg,color:st.color,fontWeight:esUrgente(e)?700:500,cursor:"pointer",wordBreak:"break-word"}}>
       {e.tipo==="nota"?<>📝 {grande?tituloEv(e):(tituloEv(e).length>38?tituloEv(e).slice(0,36)+"…":tituloEv(e))}</>:<>{e.d<0&&"✓ "}{tituloEv(e)}</>}
       {grande&&e.det&&e.tipo!=="nota"&&<div style={{fontSize:11,fontWeight:400,opacity:.85,marginTop:1}}>{e.det}</div>}
@@ -2221,7 +2258,7 @@ const loadTeam=async()=>{
       </div>);
     const buscar=()=>{const q=inicioBusq.trim();if(!q)return;setBusqueda(q);setBusquedaActiva(q);setActiveNav("monitor");setInicioBusq("");};
     return(
-      <div style={{padding:"26px 30px 34px"}}>
+      <div className="ip-view" style={{padding:"26px 30px 34px"}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:16,flexWrap:"wrap",marginBottom:20}}>
           <div><div style={{fontSize:25,fontWeight:800,color:"#0F172A",letterSpacing:"-0.01em"}}>{t("Bienvenida","Welcome")}, {nombre}</div><div style={{fontSize:13.5,color:"#64748B",marginTop:4}}>{fechaLarga}</div></div>
           <div style={{display:"flex",alignItems:"center",gap:8,border:"1px solid #E2E8F0",background:"#fff",borderRadius:10,padding:"0 6px 0 14px",width:340,maxWidth:"100%"}}>
@@ -2235,7 +2272,7 @@ const loadTeam=async()=>{
           {kpi(t("Formularios nuevos","New forms"),"ti-file-text",formsNuevos,formsNuevos?t("Por revisar","To review"):t("Todo al día","All caught up"),false,()=>setFormsOpen(true))}
           {kpi(t("Urgente","Urgent"),"ti-alert-triangle",urgentes.length,urgentes.length?t(`Fechas en los próximos ${DIAS_URGENTE} días`,`Dates in the next ${DIAS_URGENTE} days`):t("Nada urgente","Nothing urgent"),urgentes.length>0,()=>{setCalVista("semana");setCalRef(new Date());setActiveNav("calendario");})}
         </div>
-        <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) 340px",gap:16,alignItems:"start"}}>
+        <div className="ip-2col" style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) 340px",gap:16,alignItems:"start"}}>
           {renderCalendario({})}
           <div style={{display:"flex",flexDirection:"column",gap:16}}>
             {renderProximas(14,6)}
@@ -2256,9 +2293,9 @@ const loadTeam=async()=>{
   };
 
   const renderCalendarioPagina=()=>(
-    <div style={{padding:"26px 30px 34px"}}>
+    <div className="ip-view" style={{padding:"26px 30px 34px"}}>
       <div style={{marginBottom:18}}><div style={{fontSize:25,fontWeight:800,color:"#0F172A"}}>{t("Calendario","Calendar")}</div><div style={{fontSize:13.5,color:"#64748B",marginTop:4}}>{t("Audiencias, biométricos, entrevistas y vencimientos de EAD de todos tus clientes.","Hearings, biometrics, interviews and EAD expirations for all clients.")}</div></div>
-      <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) 340px",gap:16,alignItems:"start"}}>
+      <div className="ip-2col" style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) 340px",gap:16,alignItems:"start"}}>
         {renderCalendario({alto:true})}
         {renderProximas(30,12)}
       </div>
@@ -2286,7 +2323,7 @@ const loadTeam=async()=>{
     const th={padding:"11px 14px",fontSize:11.5,fontWeight:700,color:"#fff",textAlign:"left",whiteSpace:"nowrap"};
     const td={padding:"11px 14px",fontSize:13,color:"#1E293B",borderBottom:"1px solid #E2E8F0",verticalAlign:"middle"};
     return(
-      <div style={{padding:"26px 30px 34px"}}>
+      <div className="ip-view" style={{padding:"26px 30px 34px"}}>
         <div style={{marginBottom:18}}><div style={{fontSize:25,fontWeight:800,color:"#0F172A"}}>{t("Expedientes","Case files")}</div><div style={{fontSize:13.5,color:"#64748B",marginTop:4}}>{t("Todos los casos migratorios, uno por fila.","All immigration cases, one per row.")}</div></div>
         <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"center",marginBottom:14}}>
           {[["todos",t("Todos","All")],["uscis","USCIS"],["eoir","EOIR"],["foia","FOIA"]].map(([k,l])=>(
@@ -2296,7 +2333,7 @@ const loadTeam=async()=>{
             <i className="ti ti-search" style={{color:"#94A3B8"}}></i>
             <input value={expBusq} onChange={e=>setExpBusq(e.target.value)} placeholder={t("Buscar por cliente, tipo de caso, recibo, número A...","Search by client, case type, receipt, A#...")} style={{flex:1,border:"none",outline:"none",fontSize:13,padding:"9px 0",fontFamily:"inherit"}}/>
           </div>
-          <div style={{display:"flex",alignItems:"center",gap:8,border:"1px solid #E2E8F0",background:"#fff",borderRadius:8,padding:"0 4px 0 12px"}}>
+          <div className="ip-shrink" style={{display:"flex",alignItems:"center",gap:8,border:"1px solid #E2E8F0",background:"#fff",borderRadius:8,padding:"0 4px 0 12px"}}>
             <i className="ti ti-arrows-sort" style={{color:"#94A3B8"}}></i>
             <span style={{fontSize:12,color:"#64748B",whiteSpace:"nowrap"}}>{t("Ordenar por","Sort by")}</span>
             <select value={expOrden} onChange={e=>setExpOrden(e.target.value)} style={{border:"none",outline:"none",fontSize:13,padding:"9px 6px",background:"transparent",fontFamily:"inherit",color:"#1E293B",fontWeight:600,cursor:"pointer"}}>
@@ -2553,7 +2590,7 @@ const loadTeam=async()=>{
     const btn=(bg,col,bd)=>({background:bg,color:col,border:bd||"none",borderRadius:8,padding:"10px 14px",fontSize:13,fontWeight:700,cursor:"pointer",display:"flex",alignItems:"center",gap:6,fontFamily:"inherit"});
     const formsDisponibles=Object.entries(EST_CATALOGO);
     return(
-      <div style={{padding:"26px 30px 34px"}}>
+      <div className="ip-view" style={{padding:"26px 30px 34px"}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:12,flexWrap:"wrap",marginBottom:20}}>
           <div><div style={{fontSize:25,fontWeight:800,color:"#0F172A"}}>{t("Calculadora de estimados","Estimate calculator")}</div><div style={{fontSize:13.5,color:"#64748B",marginTop:4}}>{t("Prepara un presupuesto para el cliente. No se registra como cobro.","Prepare a quote for the client. It is not recorded as a charge.")}</div></div>
           <div style={{display:"flex",gap:8}}>
@@ -2561,7 +2598,7 @@ const loadTeam=async()=>{
             <button onClick={()=>setEstCfgEdit(JSON.parse(JSON.stringify({tarifas:estCfg.tarifas||{},honorarios:estCfg.honorarios||{},oficina:{nombre:ofi.nombre,direccion:ofi.dir,telefono:ofi.tel,email:ofi.email}})))} style={btn("#fff","#334155","1px solid #D1D5DB")}><i className="ti ti-settings"></i>{t("Tarifas y honorarios","Fees & rates")}</button>
           </div>
         </div>
-        <div style={{display:"grid",gridTemplateColumns:"minmax(360px,440px) minmax(0,1fr)",gap:20,alignItems:"start"}}>
+        <div className="ip-2col" style={{display:"grid",gridTemplateColumns:"minmax(360px,440px) minmax(0,1fr)",gap:20,alignItems:"start"}}>
           <div style={{display:"grid",gap:16}}>
             <div style={card}><div style={ch}>1. {t("Cliente y proceso","Client and process")}</div>
               <div style={{padding:"16px 18px",display:"grid",gap:14}}>
@@ -2749,7 +2786,13 @@ const loadTeam=async()=>{
   ];
 
   return(<div style={{fontFamily:"'Segoe UI',Inter,system-ui,sans-serif",minHeight:"100vh",background:"#F8FAFC",display:"flex"}}>
-    <div style={{width:240,minHeight:"100vh",background:"#fff",display:"flex",flexDirection:"column",position:"fixed",left:0,top:0,bottom:0,zIndex:40,flexShrink:0,borderRight:"1px solid #E2E8F0",boxShadow:"2px 0 8px rgba(0,0,0,0.04)"}}>
+    <div className="ip-topbar">
+      <button onClick={()=>setMenuMovil(true)} aria-label={t("Abrir menú","Open menu")} style={{width:40,height:40,borderRadius:10,border:"1px solid #E2E8F0",background:"#fff",fontSize:20,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",color:"#0F172A",flexShrink:0}}>☰</button>
+      {officeLogo?<img src={officeLogo} alt="Logo" style={{height:30,width:30,borderRadius:8,objectFit:"contain"}}/>:<div style={{width:30,height:30,borderRadius:8,background:"#2563EB",display:"flex",alignItems:"center",justifyContent:"center",fontSize:15}}>⚖️</div>}
+      <div style={{fontWeight:800,fontSize:15,color:"#0F172A",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",minWidth:0}}>{officeName||"Mi Monitor"}</div>
+    </div>
+    <div className={"ip-backdrop"+(menuMovil?" ip-open":"")} onClick={()=>setMenuMovil(false)}></div>
+    <div className={"ip-sidebar"+(menuMovil?" ip-open":"")} style={{width:240,minHeight:"100vh",background:"#fff",display:"flex",flexDirection:"column",position:"fixed",left:0,top:0,bottom:0,zIndex:40,flexShrink:0,borderRight:"1px solid #E2E8F0",boxShadow:"2px 0 8px rgba(0,0,0,0.04)"}}>
       <div style={{padding:"20px 20px 16px",borderBottom:"1px solid #F1F5F9"}}>
         <div style={{display:"flex",alignItems:"center",gap:10}}>
           {officeLogo
@@ -2762,7 +2805,7 @@ const loadTeam=async()=>{
           </div>
         </div>
       </div>
-      <nav style={{flex:1,padding:"12px 0",overflowY:"auto"}}>
+      <nav onClick={e=>{if(!e.target.closest("[data-keep]"))setMenuMovil(false);}} style={{flex:1,padding:"12px 0",overflowY:"auto"}}>
         {navItems.filter(n=>n.show!==false).map(n=>{
           if(n.section) return(
             <div key={n.id} style={{padding:"14px 20px 6px",fontSize:10,fontWeight:700,color:"#94A3B8",textTransform:"uppercase",letterSpacing:"0.6px"}}>{n.section}</div>
@@ -2770,7 +2813,7 @@ const loadTeam=async()=>{
           const active = activeNav===n.id||(n.children&&n.children.some(c=>c.id===activeNav));
           if(n.folder) return(
             <div key={n.id}>
-              <button onClick={()=>setFormsOpen(o=>!o)} style={{width:"100%",display:"flex",alignItems:"center",gap:10,padding:"10px 20px",background:active?"#EFF6FF":"transparent",border:"none",borderLeft:active?"3px solid #2563EB":"3px solid transparent",color:active?"#2563EB":"#64748B",fontSize:13,fontWeight:active?600:400,cursor:"pointer",textAlign:"left",fontFamily:"inherit"}}>
+              <button data-keep="1" onClick={()=>setFormsOpen(o=>!o)} style={{width:"100%",display:"flex",alignItems:"center",gap:10,padding:"10px 20px",background:active?"#EFF6FF":"transparent",border:"none",borderLeft:active?"3px solid #2563EB":"3px solid transparent",color:active?"#2563EB":"#64748B",fontSize:13,fontWeight:active?600:400,cursor:"pointer",textAlign:"left",fontFamily:"inherit"}}>
                 <i className={`ti ${formsOpen?"ti-folder-open":"ti-folder"}`} style={{fontSize:16,width:18,textAlign:"center",flexShrink:0}}></i>
                 <span style={{flex:1}}>{n.label}</span>
                 {!formsOpen&&n.badgeGris>0&&<span style={{background:"#F1F5F9",color:"#64748B",borderRadius:20,padding:"1px 6px",fontSize:10,fontWeight:700,minWidth:18,textAlign:"center"}}>{n.badgeGris}</span>}
@@ -2835,14 +2878,14 @@ const loadTeam=async()=>{
         </div>
       </div>
     </div>
-    <div style={{marginLeft:240,flex:1,minWidth:0}}>
+    <div className="ip-main" style={{marginLeft:240,flex:1,minWidth:0}}>
       {activeNav==="inicio"?renderInicio():activeNav==="calendario"?renderCalendarioPagina():activeNav==="expedientes"?renderExpedientes():activeNav==="estimados"?renderEstimados():<>
-      <div style={{background:"#F8FAFC",padding:"24px 24px 16px",display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:14,flexWrap:"wrap"}}>
-        <div style={{minWidth:220,flex:"1 1 260px"}}>
+      <div className="ip-head" style={{background:"#F8FAFC",padding:"24px 24px 16px",display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:14,flexWrap:"wrap"}}>
+        <div style={{minWidth:0,flex:"1 1 260px"}}>
           <div style={{fontSize:26,fontWeight:800,color:"#0F172A",letterSpacing:"-0.02em"}}>{t("Clientes","Clients")}</div>
           <div style={{fontSize:13,color:"#64748B",marginTop:3}}>{t("Directorio de clientes, sus datos de contacto y sus casos.","Client directory, contact details and cases.")}</div>
         </div>
-        <div style={{display:"flex",gap:10,alignItems:"stretch",flexWrap:"wrap",flexShrink:0}}>
+        <div className="ip-stats" style={{display:"flex",gap:10,alignItems:"stretch",flexWrap:"wrap",flexShrink:0}}>
           <div style={{background:"#fff",border:"1px solid #E2E8F0",borderRadius:10,padding:"8px 16px",display:"flex",alignItems:"center",gap:9}}>
             <span style={{fontSize:15}}>👥</span>
             <div style={{textAlign:"center"}}><div style={{fontSize:16,fontWeight:800,color:"#0F172A",lineHeight:1.15}}>{clientes.length}</div><div style={{fontSize:10,color:"#64748B"}}>{t("clientes","clients")}</div></div>
@@ -2858,7 +2901,7 @@ const loadTeam=async()=>{
           <button onClick={openAdd} style={{background:"#2563EB",color:"#fff",border:"none",borderRadius:10,padding:"10px 22px",fontWeight:700,fontSize:13,cursor:"pointer",whiteSpace:"nowrap",boxShadow:"0 2px 6px rgba(37,99,235,0.30)"}}>+ {t("Nuevo Cliente","New Client")}</button>
         </div>
       </div>
-      <div style={{background:"#F8FAFC",borderBottom:"1px solid #E2E8F0",padding:"4px 24px 14px",display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",position:"sticky",top:0,zIndex:30}} onClick={e=>{if(!e.target.closest('#dropdown-filtro-i')&&!e.target.closest('#btn-dropdown-filtro-i'))setShowDropdownFiltro(false);}}>
+      <div className="ip-toolbar" style={{background:"#F8FAFC",borderBottom:"1px solid #E2E8F0",padding:"4px 24px 14px",display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",position:"sticky",top:0,zIndex:30}} onClick={e=>{if(!e.target.closest('#dropdown-filtro-i')&&!e.target.closest('#btn-dropdown-filtro-i'))setShowDropdownFiltro(false);}}>
         <div style={{position:"relative",flexShrink:0}} id="dropdown-filtro-i">
           <button id="btn-dropdown-filtro-i" onClick={()=>setShowDropdownFiltro(v=>!v)} style={{display:"flex",alignItems:"center",gap:6,padding:"10px 16px",borderRadius:10,fontSize:13,fontWeight:600,background:filtroSistema!=="todos"||filtroStatus!=="todos"?"#EFF6FF":"#fff",color:filtroSistema!=="todos"||filtroStatus!=="todos"?"#1E40AF":"#374151",border:filtroSistema!=="todos"||filtroStatus!=="todos"?"1px solid #BFDBFE":"1px solid #E2E8F0",cursor:"pointer",whiteSpace:"nowrap"}}>
             <span style={{fontSize:14}}>{filtroSistema==="todos"?"🗂":filtroSistema==="uscis"?"🏛":filtroSistema==="eoir"?"⚖️":filtroSistema==="foia"?"📂":"🚫"}</span>
@@ -2892,7 +2935,7 @@ const loadTeam=async()=>{
             </div>
           )}
         </div>
-        <div style={{flex:"1 1 300px",display:"flex",gap:6,alignItems:"center",minWidth:260}}>
+        <div className="ip-search" style={{flex:"1 1 300px",display:"flex",gap:6,alignItems:"center",minWidth:260}}>
           <div style={{flex:1,display:"flex",alignItems:"center",gap:8,background:"#fff",border:"1px solid #E2E8F0",borderRadius:10,padding:"0 14px",minWidth:0}}>
             <span style={{fontSize:14,color:"#94A3B8",flexShrink:0}}>🔍</span>
             <input value={busqueda} onChange={e=>setBusqueda(e.target.value)} onKeyDown={e=>e.key==="Enter"&&setBusquedaActiva(busqueda)} placeholder={t("Buscar por nombre, número de recibo o A-Number...","Search by name, receipt number or A-Number...")} style={{flex:1,padding:"10px 0",border:"none",fontSize:13,background:"transparent",outline:"none",minWidth:0}}/>
@@ -2990,7 +3033,7 @@ const loadTeam=async()=>{
             const casoTab=activeCasoTab[c.id]||0;
             return(
               <div key={c.id} style={{background:c.deportado?"#FFF8F8":"#fff",borderRadius:12,border:c.deportado?"1.5px solid #FECACA":"1px solid #E2E8F0",borderLeft:c.deportado?"4px solid #DC2626":`4px solid ${scfg.color}`,boxShadow:"0 1px 3px rgba(0,0,0,0.04)",overflow:"hidden",transition:"box-shadow 0.15s"}} onMouseEnter={e=>e.currentTarget.style.boxShadow="0 4px 12px rgba(0,0,0,0.08)"} onMouseLeave={e=>e.currentTarget.style.boxShadow="0 1px 3px rgba(0,0,0,0.04)"}>
-                <div style={{padding:"20px 24px",display:"flex",gap:20,alignItems:"stretch",cursor:"pointer"}} onClick={()=>{const nExp=exp?null:c.id;setExpandedId(nExp);setActiveCasoTab({});if(nExp)cargarPagosCliente(nExp);}}>
+                <div className="ip-crow" style={{padding:"20px 24px",display:"flex",gap:20,alignItems:"stretch",cursor:"pointer"}} onClick={()=>{const nExp=exp?null:c.id;setExpandedId(nExp);setActiveCasoTab({});if(nExp)cargarPagosCliente(nExp);}}>
                   <div style={{flex:1,minWidth:0}}>
                     {c.deportado&&<div style={{background:"#FEE2E2",border:"1px solid #FECACA",borderRadius:6,padding:"5px 10px",marginBottom:8,display:"flex",alignItems:"center",gap:6}}>
                       <span style={{fontSize:13}}>🚫</span>
